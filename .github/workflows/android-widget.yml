@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - 'android-widget-source.zip'
-      - '.github/workflows/android-widget.yml'
 permissions:
   contents: read
 jobs:
@@ -15,10 +14,32 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract Android source
         run: unzip -q android-widget-source.zip -d android-source
-      - name: Build and verify signed APK
+      - name: Build, test and verify signed APK
+        env:
+          ASCEND_SIGNING_BUNDLE: ${{ secrets.ASCEND_SIGNING_BUNDLE }}
         run: bash android-source/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: ASCEND-2027-Android
           path: android-source/build/ASCEND_2027_Android.apk
           if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ASCEND-2027-Android
+          path: dist
+      - name: Publish version 1.1.0 APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release v1.1.0 already exists; keeping the published file unchanged.'
+          else
+            gh release create v1.1.0 dist/ASCEND_2027_Android.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ASCEND 2027 v1.1 - Reminders" --notes "Android reminders, Forex alerts, prayer estimates and the home-screen widget. Export your existing backup before replacing the older temporary-signed build."
+          fi
