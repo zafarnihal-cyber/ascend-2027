@@ -1,0 +1,24 @@
+name: Build ASCEND Android widget
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android-widget-source.zip'
+      - '.github/workflows/android-widget.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Android source
+        run: unzip -q android-widget-source.zip -d android-source
+      - name: Build and verify signed APK
+        run: bash android-source/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASCEND-2027-Android
+          path: android-source/build/ASCEND_2027_Android.apk
+          if-no-files-found: error
